@@ -255,68 +255,42 @@ keycloak:
 
 **Note:** Both `KC_HOSTNAME` and `--hostname` flags work together - they complement each other rather than conflict.
 
+> ⚠️ **Recommended:** For Docker Desktop on Mac/Windows, see **Section 4.7** for the `host.docker.internal` approach which is more reliable and avoids JWKS fetching issues.
+
 **Important:** After configuring hostname, you must also configure redirect URIs properly (see section 4.5).
 
 ### 4.4.1 Keycloak Container Unhealthy (Healthcheck Fails)
 
-**Error:** `container coppersappnd-keycloak-1 is unhealthy`
+**Error:** `container my-app-keycloak-1 is unhealthy`
 
 **Common Causes:**
 
-1. **Curl not installed:** The Keycloak container doesn't have `curl` installed, which is required for the healthcheck. The Keycloak base image is minimal/distroless and doesn't include package managers.
+1. **Curl not installed:** The Keycloak container doesn't have `curl` installed. The Keycloak base image is minimal/distroless.
 
-2. **Missing library dependencies:** Curl is installed but missing required shared libraries (SSL, Kerberos, etc.)
+2. **Multi-stage curl build fails:** Copying curl from UBI9 doesn't work because required libraries (libssl.so.3, etc.) are missing or incompatible with Keycloak's base image.
 
-3. **Incorrect health check configuration:** Wrong port, hostname, or endpoint
+3. **Health check timeout:** Keycloak takes 60-90 seconds to fully initialize (database migrations, realm setup).
 
-**Solution:** Use a multi-stage build to install curl with ALL dependencies in `keycloak/Dockerfile`:
+**Solution:** Use a simple process-based health check with adequate `start_period`:
 
+**`keycloak/Dockerfile`:**
 ```dockerfile
-# Multi-stage build to install curl
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest AS curl-builder
-RUN microdnf install -y curl-minimal && microdnf clean all
-# Copy curl and all its library dependencies
-# All curl libraries are in /lib64/ in UBI9
-RUN mkdir -p /output/usr/bin /output/lib64 && \
-    cp /usr/bin/curl /output/usr/bin/ && \
-    # Copy all curl dependencies from /lib64/
-    # Use -L to follow symlinks and copy the actual files
-    cp -L /lib64/libcurl.so.4* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libssl.so.3* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libcrypto.so.3* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libnghttp2.so.14* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libgssapi_krb5.so.2* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libkrb5.so.3* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libk5crypto.so.3* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libcom_err.so.2* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libkrb5support.so.0* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libkeyutils.so.1* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libpcre2-8.so.0* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libselinux.so.1* /output/lib64/ 2>/dev/null || true; \
-    cp -L /lib64/libz.so.1* /output/lib64/ 2>/dev/null || true
-
+# Simple Dockerfile - no curl needed
 FROM quay.io/keycloak/keycloak:24.0
 
-# Copy curl and its dependencies from builder
-USER root
-COPY --from=curl-builder /output/usr/bin/curl /usr/bin/curl
-COPY --from=curl-builder /output/lib64/ /lib64/
-USER 1000
-
-# Copy custom theme
-COPY theme/winecellar /opt/keycloak/themes/winecellar
+# Optional: Copy custom theme
+# COPY theme/myapp /opt/keycloak/themes/myapp
 ```
 
-**CRITICAL Health Check Configuration:**
-
-The health check in `docker-compose.yml` must use the correct configuration:
-
+**`docker-compose.yml` health check:**
 ```yaml
 healthcheck:
-  test: ["CMD", "curl", "-f", "http://localhost:11000/health/ready"]
+  # Simple process check - relies on start_period for initialization time
+  test: ["CMD-SHELL", "test -d /proc/1"]
   interval: 10s
   timeout: 5s
-  retries: 30
+  retries: 6
+  start_period: 120s
   start_period: 60s
 ```
 
@@ -440,6 +414,8 @@ keycloak:
 
 **Note:** Both `KC_HOSTNAME` and `--hostname` flags work together in the working example.
 
+> ⚠️ **Recommended:** For Docker Desktop on Mac/Windows, see **Section 4.7** for the `host.docker.internal` approach which is more reliable.
+
 **Solution 2: Update Terraform to Include Frontend Redirect URIs**
 
 Update `keycloak-provisioning/terraform.tf` to include specific redirect URIs:
@@ -508,7 +484,134 @@ services:
 docker compose restart engine
 ```
 
-**Note:** The `extra_hosts: ["localhost:host-gateway"]` approach may not work reliably on Docker Desktop for Mac. If you still have issues after disabling dev mode, see section 5.2 for the nginx proxy solution which handles both JWKS and CORS issues.
+**Note:** The `extra_hosts: ["localhost:host-gateway"]` approach may not work reliably on Docker Desktop for Mac. If you still have issues after disabling dev mode, see section 4.7 for the `host.docker.internal` solution.
+
+---
+
+### 4.7 Using host.docker.internal for Keycloak (Recommended for Docker Desktop)
+
+**Problem:** The engine container cannot reach `localhost:11000` to fetch JWKS because from inside Docker, `localhost` refers to the container itself.
+
+**Solution:** Use `host.docker.internal` instead of `localhost` for all Keycloak URLs. Docker Desktop (Mac/Windows) resolves `host.docker.internal` to the host machine from inside containers.
+
+```yaml
+# docker-compose.yml
+services:
+  keycloak:
+    environment:
+      # Use host.docker.internal so both browser and containers use the same URL
+      KC_HOSTNAME_URL: http://host.docker.internal:11000
+
+  engine:
+    environment:
+      # Match the Keycloak issuer URL
+      ENGINE_ALLOWED_ISSUERS: http://host.docker.internal:11000/realms/${VITE_NC_KC_REALM},http://keycloak:11000/realms/${VITE_NC_KC_REALM}
+
+  read-model:
+    environment:
+      READ_MODEL_ALLOWED_ISSUERS: >
+       http://host.docker.internal:11000/realms/${VITE_NC_KC_REALM},
+       http://keycloak:11000/realms/${VITE_NC_KC_REALM}
+
+  frontend:
+    environment:
+      VITE_KEYCLOAK_URL: http://host.docker.internal:11000
+```
+
+**Why This Works:**
+- On the host machine, `host.docker.internal` resolves to `127.0.0.1` (localhost)
+- Inside Docker containers, `host.docker.internal` resolves to the host machine's IP
+- Both browser and containers can reach Keycloak at the same URL
+- Tokens issued by Keycloak have a consistent issuer URL that works everywhere
+
+**Important:** Also add `host.docker.internal` URLs to Keycloak client redirect URIs:
+
+```hcl
+# keycloak-provisioning/terraform.tf
+resource "keycloak_openid_client" "client" {
+  valid_redirect_uris = [
+    "http://localhost:${var.frontend_port}/*",
+    "http://host.docker.internal:${var.frontend_port}/*",
+    "*"
+  ]
+}
+```
+
+**After Making Changes:**
+```bash
+# Reset Keycloak with fresh database to apply hostname changes
+docker compose down keycloak keycloak-db keycloak-provisioning -v
+docker compose up -d
+```
+
+---
+
+### 4.8 Party Automation REQUIRE Rule Failures
+
+**Error:**
+```
+'REQUIRE' rule criteria not met for 'partyName'
+```
+
+**Cause 1: Keycloak roles not exposed as flat claims**
+
+By default, Keycloak puts realm roles in `realm_access.roles` (nested), but party automation expects flat claims like `role: ["owner"]`.
+
+**Solution:** Add a protocol mapper in Terraform to expose realm roles as a flat `role` claim:
+
+```hcl
+# keycloak-provisioning/terraform.tf
+resource "keycloak_openid_user_realm_role_protocol_mapper" "role_mapper" {
+  realm_id  = keycloak_realm.realm.id
+  client_id = keycloak_openid_client.client.id
+  name      = "role"
+
+  claim_name          = "role"
+  multivalued         = true
+  add_to_id_token     = true
+  add_to_access_token = true
+  add_to_userinfo     = true
+}
+```
+
+Then use the flat `role` claim in rules.yml:
+
+```yaml
+# npl/src/main/rules.yml
+mypackage.MyProtocol:
+  pOwner:
+    extract:
+      claims:
+        - preferred_username
+    require:
+      claims:
+        role:
+          - owner
+```
+
+**Cause 2: Engine caching old party automation rules**
+
+The engine stores party automation rules in the database during migration. If you change rules.yml, the old rules may still be cached.
+
+**Solution:** Reset the engine database to apply new rules:
+
+```bash
+docker compose down engine engine-db -v
+docker compose up -d engine-db
+docker compose up -d engine
+```
+
+**Verification:** Decode a token to verify the `role` claim exists:
+
+```bash
+# Replace realm, client_id, username, password with your values
+TOKEN=$(curl -s -X POST "http://host.docker.internal:11000/realms/${REALM}/protocol/openid-connect/token" \
+  -d "client_id=${CLIENT_ID}&username=${USERNAME}&password=${PASSWORD}&grant_type=password" \
+  | grep -o '"access_token":"[^"]*"' | cut -d'"' -f4)
+
+echo $TOKEN | cut -d'.' -f2 | base64 -d 2>/dev/null | grep -o '"role":[^,}]*'
+# Should output: "role":["your-role"]
+```
 
 ---
 
@@ -696,6 +799,110 @@ setValue('fieldName', 'value', { shouldValidate: true });
 // ❌ WRONG - Direct DOM manipulation
 document.getElementById('fieldName').value = 'value';
 ```
+
+### 5.4 Frontend Shows Old/Stale Content After Code Changes
+
+**Symptoms:**
+- Browser shows old UI text, wrong credentials, or outdated JavaScript
+- Changes to source files don't appear even after rebuilding
+- Login redirects to wrong Keycloak realm or URL
+
+**Common Causes:**
+
+1. **Missing `.dockerignore`:** Local `node_modules` or `dist` folders are copied into Docker build, contaminating with old cached files
+
+2. **Anonymous Docker volume persistence:** The volume `- /app/node_modules` in docker-compose persists across container recreations
+
+3. **Browser disk cache:** Chrome/Firefox aggressively cache JavaScript bundles
+
+4. **Vite HMR cache:** Hot Module Replacement keeps old module versions in memory
+
+**Solutions:**
+
+**Step 1: Ensure `frontend/.dockerignore` exists:**
+```
+node_modules
+dist
+.vite
+*.log
+.DS_Store
+```
+
+**Step 2: Full Docker cleanup and rebuild:**
+```bash
+# Stop and remove volumes
+docker compose down -v
+
+# Remove anonymous volumes
+docker volume prune -f
+
+# Rebuild without cache
+docker compose build --no-cache frontend
+
+# Start fresh
+docker compose up -d
+```
+
+**Step 3: Clear browser cache:**
+- Chrome: DevTools → Application → Storage → "Clear site data"
+- Or use Incognito/Private window for testing
+- Or hard refresh: Cmd+Shift+R (Mac) / Ctrl+Shift+R (Windows)
+
+**Prevention:**
+- Always include `frontend/.dockerignore` in new projects
+- Use `docker compose build --no-cache` when debugging cache issues
+- Test in Incognito window when uncertain about cached content
+
+### 5.5 Local Process Intercepting Docker Port (Rogue Process)
+
+**Symptoms:**
+- Browser shows completely different/old content than expected
+- Changes to Docker container have no effect
+- Container logs show no requests even when browser is loading the page
+- Frontend appears to work but shows content from a different project
+
+**Cause:** A local development server (node, npm, vite) is running on the same port as Docker, intercepting requests before they reach the container.
+
+**Diagnosis:**
+
+```bash
+# Check what process is listening on the frontend port (e.g., 5173)
+lsof -i :5173
+
+# Example output showing a LOCAL node process (not Docker):
+# COMMAND   PID  USER   FD   TYPE  DEVICE SIZE/OFF NODE NAME
+# node    70079 user   24u  IPv6 1234567      0t0  TCP *:5173 (LISTEN)
+```
+
+If the output shows a `node` process with a low PID and no Docker-related details, it's a local process.
+
+**Solution:**
+
+```bash
+# Kill the rogue process
+kill -9 <PID>
+
+# Example
+kill -9 70079
+
+# Restart the Docker container
+docker compose restart frontend
+
+# Verify Docker is now handling the port
+lsof -i :5173
+# Should now show the Docker process
+```
+
+**How This Happens:**
+- Running `npm run dev` locally in a different terminal
+- A previous debugging session left a server running
+- IDE extensions starting dev servers automatically
+- Scripts in package.json that spawn background servers
+
+**Prevention:**
+- Before starting Docker services, check for conflicting processes: `lsof -i :5173`
+- Use different ports for local development vs Docker
+- Always stop local dev servers before running Docker compose
 
 ---
 

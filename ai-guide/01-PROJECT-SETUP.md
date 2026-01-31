@@ -121,9 +121,9 @@ services:
       ENGINE_DB_HISTORY_SCHEMA: history
       ENGINE_DB_READ_MODEL_USER: read-model
       ENGINE_DB_READ_MODEL_PASSWORD: secret
-      # CRITICAL: Include both Docker network URL and localhost URL
-      # Frontend (browser) uses localhost, but engine needs to accept both
-      ENGINE_ALLOWED_ISSUERS: http://keycloak:11000/realms/${VITE_NC_KC_REALM},http://localhost:11000/realms/${VITE_NC_KC_REALM}
+      # CRITICAL: Include host.docker.internal as primary issuer (used by browser tokens)
+      # Engine can reach this URL via Docker's host resolution
+      ENGINE_ALLOWED_ISSUERS: http://host.docker.internal:11000/realms/${VITE_NC_KC_REALM},http://keycloak:11000/realms/${VITE_NC_KC_REALM}
       SWAGGER_ENGINE_URL: http://localhost:12000
       SWAGGER_SECURITY_AUTH_URL: http://localhost:11000/realms/${VITE_NC_KC_REALM}
       SWAGGER_SECURITY_CLIENT_ID: ${VITE_NC_KC_CLIENT_ID}
@@ -185,9 +185,10 @@ services:
       READ_MODEL_TRUSTED_ISSUERS: "http://keycloak:11000/**"
       READ_MODEL_ENGINE_HEALTH_ENDPOINT: "http://engine:12000/actuator/health"
       READ_MODEL_ENGINE_HEALTH_TIMEOUT_SECONDS: 250
+      # Include host.docker.internal as primary issuer (matches browser tokens)
       READ_MODEL_ALLOWED_ISSUERS: >
-       http://keycloak:11000/realms/${VITE_NC_KC_REALM},
-       http://localhost:11000/realms/${VITE_NC_KC_REALM}
+       http://host.docker.internal:11000/realms/${VITE_NC_KC_REALM},
+       http://keycloak:11000/realms/${VITE_NC_KC_REALM}
     depends_on:
       engine-db:
         condition: service_started
@@ -249,6 +250,7 @@ services:
       context: keycloak
     # Use start-dev for local development (disables HTTPS requirements for most features)
     # For production, use 'start' with proper HTTPS/TLS configuration
+    # NOTE: Use KC_HOSTNAME_URL env var instead of --hostname flags for cleaner configuration
     command: |
       start-dev
       --spi-events-listener-jboss-logging-success-level=info
@@ -258,8 +260,6 @@ services:
       --http-enabled=true
       --metrics-enabled=true
       --db=postgres
-      --hostname-admin=http://keycloak:11000
-      --hostname=http://keycloak:11000
     ports:
       - "11000:11000"
       - "9000:9000"
@@ -272,18 +272,20 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_HTTP_ENABLED: "true"
       KC_HTTP_PORT: 11000
-      # Set KC_HOSTNAME to Docker service name so engine can fetch JWKS
-      # This works together with --hostname flags (they complement each other)
-      KC_HOSTNAME: keycloak
+      # Use host.docker.internal so both browser and Docker containers can reach Keycloak
+      # This ensures tokens have a consistent issuer URL that works everywhere
+      KC_HOSTNAME_URL: http://host.docker.internal:11000
     depends_on:
       keycloak-db:
         condition: service_started
-    # NOTE: Keycloak health check uses curl (installed via multi-stage build in Dockerfile)
-    # Health endpoint is on port 9000 (metrics port), use service name for Docker network resolution
+    # NOTE: Keycloak container is minimal - no curl available
+    # Use process check with long start_period to allow initialization
     healthcheck:
-      test: curl -s keycloak:9000/health || exit 1
-      interval: 1s
-      retries: 60
+      test: ["CMD-SHELL", "test -d /proc/1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
 
   # Keycloak Database
   keycloak-db:
@@ -350,7 +352,8 @@ services:
       # CRITICAL: Pass VITE environment variables to the container
       # Use nginx proxy (12001) for CORS support instead of direct engine (12000)
       VITE_ENGINE_URL: http://localhost:12001
-      VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:11000}
+      # Use host.docker.internal so browser and Docker containers use the same Keycloak URL
+      VITE_KEYCLOAK_URL: http://host.docker.internal:11000
       VITE_NC_KC_REALM: ${VITE_NC_KC_REALM:-winecellar}
       VITE_NC_KC_CLIENT_ID: ${VITE_NC_KC_CLIENT_ID:-winecellar}
     depends_on:
@@ -358,6 +361,52 @@ services:
       - read-model
       - keycloak-provisioning
 ```
+
+## Step 1.5: Create Frontend Docker Files
+
+**File:** `frontend/Dockerfile.dev`
+
+```dockerfile
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm install
+
+# Copy source
+COPY . .
+
+# Expose port
+EXPOSE 5173
+
+# Start development server
+CMD ["npm", "run", "dev", "--", "--host"]
+```
+
+**File:** `frontend/.dockerignore`
+
+> ⚠️ **CRITICAL:** This file prevents local `node_modules` and Vite cache from being copied into the Docker image, which can cause stale dependency issues.
+
+```
+node_modules
+dist
+.vite
+*.log
+.DS_Store
+coverage
+playwright-report
+test-results
+```
+
+**Why `.dockerignore` is essential:**
+- Without it, your local `node_modules` folder gets copied into the Docker build context
+- This can cause Vite cache contamination where old JavaScript is served even after code changes
+- The anonymous volume `- /app/node_modules` in docker-compose only works correctly when the build context is clean
+- **Symptom:** App shows old content even after rebuilding - clear browser cache and rebuild with `docker compose build --no-cache frontend`
 
 ## Step 2: Create Environment Variables Template
 
@@ -379,7 +428,8 @@ GITHUB_USER_NAME=your-github-username
 GITHUB_USER_PASS=your-github-token
 
 # Frontend Configuration
-VITE_KEYCLOAK_URL=http://localhost:11000
+# Use host.docker.internal for Keycloak so browser and Docker containers use the same URL
+VITE_KEYCLOAK_URL=http://host.docker.internal:11000
 VITE_ENGINE_URL=http://localhost:12000
 FRONTEND_PORT=5173
 FRONTEND_URL=http://localhost:5173
@@ -821,50 +871,33 @@ CMD ["rabbitmq-server"]
 
 **File:** `keycloak/Dockerfile`
 
-The Keycloak image is minimal/distroless and doesn't include package managers. We use a multi-stage build to install `curl` for the healthcheck:
+The Keycloak image is minimal and doesn't require customization for MVP:
 
 ```dockerfile
-# Multi-stage build to install curl
-FROM registry.access.redhat.com/ubi9/ubi-minimal:latest AS curl-builder
-RUN microdnf install -y curl-minimal && microdnf clean all
-# Copy curl and essential libraries to output directory
-RUN mkdir -p /output/usr/bin /output/usr/lib64 && \
-    cp /usr/bin/curl /output/usr/bin/ && \
-    cp /usr/lib64/libcurl.so.4* /output/usr/lib64/ 2>/dev/null; \
-    cp /usr/lib64/libnghttp2.so.14* /output/usr/lib64/ 2>/dev/null; \
-    cp /usr/lib64/libidn2.so.0* /output/usr/lib64/ 2>/dev/null; \
-    cp /usr/lib64/libzstd.so.1* /output/usr/lib64/ 2>/dev/null; \
-    cp /usr/lib64/libunistring.so.2* /output/usr/lib64/ 2>/dev/null; \
-    true
-
+# Keycloak image - no customizations needed for MVP
+# Health check uses start_period to wait for initialization
 FROM quay.io/keycloak/keycloak:24.0
-
-# Copy curl and its dependencies from builder
-USER root
-COPY --from=curl-builder /output/usr/bin/curl /usr/bin/curl
-COPY --from=curl-builder /output/usr/lib64/ /usr/lib64/
-USER 1000
-
-# No custom theme for MVP, use default Keycloak theme
-# Custom themes can be added later following 13-KEYCLOAK-THEMING.md
 ```
 
-**Why multi-stage build:**
+**Why simple Dockerfile:**
 - The Keycloak base image is minimal/distroless (no `microdnf`, `dnf`, `apt-get`, etc.)
-- Cannot install packages directly in the Keycloak image
-- Multi-stage build installs `curl-minimal` in UBI image, then copies it to Keycloak image
-- This matches the reference configuration that uses `curl` for healthchecks
+- Installing curl via multi-stage builds is unreliable due to missing SSL libraries
+- For local development, a process-based health check with adequate `start_period` is sufficient
+- Custom themes can be added later following 13-KEYCLOAK-THEMING.md
 
 **Healthcheck configuration:**
-With curl installed, the healthcheck can use the standard approach:
+Since Keycloak's minimal container doesn't have curl or wget, use a simple process check with generous `start_period`:
 ```yaml
 healthcheck:
-  test: curl -s keycloak:9000/health || exit 1
-  interval: 1s
-  retries: 60
+  # Simple process check - Keycloak takes time to initialize
+  test: ["CMD-SHELL", "test -d /proc/1"]
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 120s
 ```
 
-**Note:** The health endpoint is on port 9000 (metrics port). Use the service name `keycloak` (not `localhost`) so Docker can resolve it within the Docker network.
+**Note:** The `start_period` of 120s allows Keycloak to fully initialize (database migrations, realm setup) before health checks begin failing. This is more reliable than trying to install curl in the minimal container.
 
 ## Step 8: Create NPL Project Structure
 

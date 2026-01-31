@@ -737,7 +737,7 @@ export const ThemeContextProvider: React.FC<{ children: React.ReactNode }> = ({ 
 **Checklist:**
 - [ ] Verify `docker-compose.yml` includes both URLs in `ENGINE_ALLOWED_ISSUERS`:
   ```yaml
-  ENGINE_ALLOWED_ISSUERS: http://keycloak:11000/realms/${VITE_NC_KC_REALM},http://localhost:11000/realms/${VITE_NC_KC_REALM}
+  ENGINE_ALLOWED_ISSUERS: http://host.docker.internal:11000/realms/${VITE_NC_KC_REALM},http://keycloak:11000/realms/${VITE_NC_KC_REALM}
   ```
 - [ ] Test API calls with tokens issued from browser (localhost)
 - [ ] Verify no 401 errors occur after login

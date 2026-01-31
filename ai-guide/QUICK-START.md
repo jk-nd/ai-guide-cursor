@@ -270,7 +270,7 @@ frontend:
 **Action:** Update `docker-compose.yml` to include both Docker network and localhost URLs:
 
 ```yaml
-ENGINE_ALLOWED_ISSUERS: http://keycloak:11000/realms/${VITE_NC_KC_REALM},http://localhost:11000/realms/${VITE_NC_KC_REALM}
+ENGINE_ALLOWED_ISSUERS: http://host.docker.internal:11000/realms/${VITE_NC_KC_REALM},http://keycloak:11000/realms/${VITE_NC_KC_REALM}
 ```
 
 **Why:** Frontend (browser) uses `localhost` to access Keycloak, but engine needs to accept tokens from both URLs.

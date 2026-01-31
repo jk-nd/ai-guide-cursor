@@ -120,7 +120,7 @@ frontend:
   environment:
     # CRITICAL: Use nginx proxy (12001) for CORS support, NOT direct engine (12000)
     VITE_ENGINE_URL: http://localhost:12001
-    VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:11000}
+    VITE_KEYCLOAK_URL: http://host.docker.internal:11000
     VITE_NC_KC_REALM: ${VITE_NC_KC_REALM:-your-realm-name}
     VITE_NC_KC_CLIENT_ID: ${VITE_NC_KC_CLIENT_ID:-your-client-id}
 ```
@@ -132,7 +132,7 @@ Create a `.env` file in the `frontend/` directory:
 ```env
 # API Configuration - Use nginx proxy for CORS support
 VITE_ENGINE_URL=http://localhost:12001
-VITE_KEYCLOAK_URL=http://localhost:11000
+VITE_KEYCLOAK_URL=http://host.docker.internal:11000
 VITE_NC_KC_REALM=your-realm-name
 VITE_NC_KC_CLIENT_ID=your-client-id
 

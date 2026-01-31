@@ -86,7 +86,7 @@ You'll need to set up these environment variables (see [01-PROJECT-SETUP.md](./0
 
 ```bash
 VITE_LOCAL_API_URL=http://localhost:12001
-VITE_LOCAL_KC_URL=http://localhost:11000
+VITE_LOCAL_KC_URL=http://host.docker.internal:11000
 VITE_DEPLOYMENT_TARGET=LOCAL
 ```
 

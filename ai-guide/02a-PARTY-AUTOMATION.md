@@ -405,6 +405,40 @@ Party automation rules are deployed via the migration process:
 
 **Solution:** Choose one - either `extract` (from token) or `set` (fixed).
 
+### Error: "'REQUIRE' rule criteria not met for 'partyName'"
+
+**Cause 1: Keycloak roles not exposed as flat claims**
+
+By default, Keycloak puts realm roles in `realm_access.roles` (nested object), but party automation `require` rules expect flat claims like `role: ["owner"]`.
+
+**Solution:** Add a Keycloak protocol mapper in Terraform to expose realm roles as a flat `role` claim:
+
+```hcl
+resource "keycloak_openid_user_realm_role_protocol_mapper" "role_mapper" {
+  realm_id  = keycloak_realm.realm.id
+  client_id = keycloak_openid_client.client.id
+  name      = "role"
+
+  claim_name          = "role"
+  multivalued         = true
+  add_to_id_token     = true
+  add_to_access_token = true
+  add_to_userinfo     = true
+}
+```
+
+**Cause 2: Engine caching old rules**
+
+The engine stores party automation rules in its database during migration. If you change `rules.yml`, the old rules may still be cached.
+
+**Solution:** Reset the engine database:
+
+```bash
+docker compose down engine engine-db -v
+docker compose up -d engine-db
+docker compose up -d engine
+```
+
 ## Best Practices
 
 1. **One extract per protocol** - Assign logged-in user to only one party

@@ -122,18 +122,30 @@ resource "keycloak_openid_client" "client" {
   access_type                  = "PUBLIC"
   standard_flow_enabled        = true
   direct_access_grants_enabled = true
-  # Allow redirect URIs from localhost (for local development)
+  # Allow redirect URIs from localhost and host.docker.internal (for local development)
   # In production, replace with specific frontend URLs
   valid_redirect_uris          = [
     "http://localhost:${var.frontend_port}/*",
     "http://localhost:${var.frontend_port}",
-    "*"  # Fallback for development - remove in production
-  ]
-  web_origins                  = [
-    "http://localhost:${var.frontend_port}",
+    "http://host.docker.internal:${var.frontend_port}/*",
+    "http://host.docker.internal:${var.frontend_port}",
     "*"  # Fallback for development - remove in production
   ]
   web_origins                  = ["*"]
+}
+
+# IMPORTANT: Protocol mapper to expose realm roles as flat "role" claim
+# This is required for NPL party automation to work correctly
+resource "keycloak_openid_user_realm_role_protocol_mapper" "role_mapper" {
+  realm_id  = keycloak_realm.realm.id
+  client_id = keycloak_openid_client.client.id
+  name      = "role"
+
+  claim_name          = "role"
+  multivalued         = true
+  add_to_id_token     = true
+  add_to_access_token = true
+  add_to_userinfo     = true
 }
 ```
 
