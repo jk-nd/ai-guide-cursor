@@ -1,0 +1,60 @@
+---
+description: Browser-based frontend testing using cursor-browser-extension MCP
+globs: []
+alwaysApply: false
+---
+
+# Browser Testing Rule
+
+**When allowed**, automatically test frontend changes using the `cursor-browser-extension` MCP server.
+
+## When to test in browser
+
+- After completing frontend build (Gate 4)
+- After fixing frontend bugs
+- When debugging UI issues
+- When the user asks to verify functionality
+
+## Testing workflow
+
+1. **Navigate** to the frontend URL (typically `http://localhost:${FRONTEND_PORT}`)
+2. **Take screenshot** to see the current state
+3. **Check console** for JavaScript errors (`browser_console_messages`)
+4. **Test each user role** - Login as each party type defined in the app and verify their flows
+5. **Verify key user flows** for each role:
+   - List pages load correctly (check for 401/403 errors)
+   - Detail pages display data
+   - Forms submit successfully
+   - Action buttons work as expected
+6. **Debug issues** by checking network requests and console errors
+
+## Available browser tools
+
+- `browser_navigate` - Go to a URL
+- `browser_take_screenshot` - Capture current page state
+- `browser_console_messages` - Check for JS errors
+- `browser_network_requests` - Monitor API calls
+- `browser_click` - Click elements
+- `browser_fill_form` - Fill in form fields
+- `browser_snapshot` - Get page DOM structure
+
+## Debug process
+
+1. Take screenshot to see current state
+2. Check console for errors
+3. Check network requests for failed API calls (especially 401/403)
+4. If 401 errors: Check party automation rules - does this role have access to the protocol?
+5. Fix the code (frontend, NPL, or rules.yml as needed)
+6. Rebuild and restart affected services
+7. Verify the fix in browser
+
+## Role-based testing checklist
+
+For each user role defined in the application:
+
+- [ ] Can access protocols they are a party to
+- [ ] Can view list pages for their protocols
+- [ ] Can view detail pages
+- [ ] Can execute permissions assigned to their role
+- [ ] Cannot access protocols/actions outside their role
+- [ ] Error messages are appropriate (not exposing internal details)

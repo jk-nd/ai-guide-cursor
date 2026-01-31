@@ -435,6 +435,40 @@ When using NOUMENA-ONE to generate applications:
 - Ensure API client is properly configured
 - Add retry logic for transient errors
 
+### Keycloak URL - host.docker.internal vs localhost
+
+**Problem:** Seed script fails to get tokens from Keycloak
+
+**Cause:** Using `host.docker.internal` for Keycloak URL when running seed script from the host machine. `host.docker.internal` only resolves from inside Docker containers.
+
+**Solution:**
+```bash
+# ❌ WRONG - when running from host machine
+KEYCLOAK_URL="${KEYCLOAK_URL:-http://host.docker.internal:11000}"
+
+# ✅ CORRECT - when running from host machine  
+KEYCLOAK_URL="${KEYCLOAK_URL:-http://localhost:11000}"
+```
+
+**Rule of thumb:**
+- Seed script runs **on the host** → use `localhost`
+- Seed script runs **inside Docker container** → use `host.docker.internal`
+
+### Type Coercion Errors
+
+**Problem:** API rejects data with error like: `amount must be of type 'Number' but is of type 'STRING'`
+
+**Cause:** JSON values are being sent as strings instead of numbers.
+
+**Solution:** Ensure numeric values are actual numbers in JSON:
+```bash
+# ❌ WRONG - amount is a string
+-d '{"name": "Example", "amount": "99.99"}'
+
+# ✅ CORRECT - amount is a number (no quotes)
+-d '{"name": "Example", "amount": 99.99}'
+```
+
 ---
 
 ## Summary

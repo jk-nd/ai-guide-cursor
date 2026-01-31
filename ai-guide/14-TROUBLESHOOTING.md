@@ -9,6 +9,7 @@ This guide documents common issues encountered during NPL application developmen
 3. [API Path Configuration](#3-api-path-configuration)
 4. [Keycloak Issues](#4-keycloak-issues)
 5. [Frontend Integration Issues](#5-frontend-integration-issues)
+6. [NPL API Response Format](#6-npl-api-response-format)
 
 ---
 
@@ -950,6 +951,142 @@ TOKEN=$(curl -s -X POST "http://localhost:11000/realms/cooper/protocol/openid-co
 curl -s http://localhost:12000/npl/cooper/DogProfile/ \
   -H "Authorization: Bearer $TOKEN"
 ```
+
+---
+
+## 6. NPL API Response Format
+
+### 6.1 API Field Naming Conventions
+
+**Critical:** The NPL API uses `@` prefixed field names for metadata. Do NOT expect plain field names.
+
+| Expected (Wrong) | Actual (Correct) | Type |
+|-----------------|------------------|------|
+| `id` | `@id` | `string` (UUID) |
+| `state` / `currentState` | `@state` | `string` |
+| `parties` | `@parties` | `object` |
+| `actions` | `@actions` | `object` (not array!) |
+
+**Example API Response:**
+```json
+{
+  "@id": "9669c926-6bce-433b-bc1a-dc9887f7a2e3",
+  "@state": "active",
+  "@parties": {
+    "owner": { "claims": { "email": ["user@example.com"] } },
+    "viewer": { "claims": { "realm_roles": ["viewer_role"] } }
+  },
+  "@actions": {
+    "approve": "http://localhost:12000/npl/mypackage/MyProtocol/uuid/approve",
+    "cancel": "http://localhost:12000/npl/mypackage/MyProtocol/uuid/cancel"
+  },
+  "title": "Example Title",
+  "amount": 99.99
+}
+```
+
+**Frontend Interface Definition:**
+```typescript
+// ❌ WRONG
+interface MyProtocol {
+  id: string;
+  currentState: string;
+}
+
+// ✅ CORRECT
+interface MyProtocol {
+  '@id': string;
+  '@state': string;
+  '@parties': Record<string, { claims: Record<string, string[]> }>;
+  '@actions': Record<string, string>;  // Object, NOT array!
+  title: string;
+  amount: number;
+}
+```
+
+**Accessing Fields in TypeScript:**
+```typescript
+// ❌ WRONG
+const instanceId = instance.id;
+const state = instance.currentState;
+if (actions.includes('approve')) { ... }
+
+// ✅ CORRECT  
+const instanceId = instance['@id'];
+const state = instance['@state'];
+if ('approve' in actions) { ... }
+// Or: if (actions['approve']) { ... }
+```
+
+### 6.2 Trailing Slashes Required
+
+The NPL API requires trailing slashes on all resource endpoints:
+
+```typescript
+// ❌ WRONG - 404 Not Found
+await axios.get(`/npl/package/Protocol/${id}`);
+
+// ✅ CORRECT
+await axios.get(`/npl/package/Protocol/${id}/`);
+```
+
+**All endpoints need trailing slashes:**
+- List: `/npl/package/Protocol/`
+- Get by ID: `/npl/package/Protocol/{id}/`
+- Create: `/npl/package/Protocol/`
+- Actions: `/npl/package/Protocol/{id}/actionName` (no trailing slash for actions)
+
+### 6.3 Form Inputs Return Strings (Type Coercion)
+
+**Problem:** HTML form inputs with `type="number"` still return string values. The NPL API requires actual Number types.
+
+**Error:**
+```
+Runtime error: 'R35: price must be of type 'Number' but is of type 'STRING' (not a valid number: <"12.45">)'
+```
+
+**Solution:** Parse numeric form values before sending to API:
+
+```typescript
+const onSubmit = async (data: FormData) => {
+  await axiosInstance.post('/npl/mypackage/MyProtocol/', {
+    name: data.name,
+    // ❌ WRONG - sends string "12.45"
+    // amount: data.amount,
+    
+    // ✅ CORRECT - sends number 12.45
+    amount: parseFloat(String(data.amount)),
+    count: parseInt(String(data.count), 10),
+    '@parties': {},
+  });
+};
+```
+
+**For nested items with numeric fields:**
+```typescript
+const validItems = data.items.map((item) => ({
+  itemId: item.itemId,
+  itemName: item.itemName,
+  quantity: parseInt(String(item.quantity), 10),
+  price: parseFloat(String(item.price)),
+}));
+```
+
+### 6.4 Seed Script Keycloak URL
+
+**Problem:** Seed scripts running on the host cannot use `host.docker.internal` for Keycloak.
+
+**Cause:** `host.docker.internal` only resolves from inside Docker containers, not from the host machine.
+
+```bash
+# ❌ WRONG - when running from host machine
+KEYCLOAK_URL="${KEYCLOAK_URL:-http://host.docker.internal:11000}"
+
+# ✅ CORRECT - when running from host machine
+KEYCLOAK_URL="${KEYCLOAK_URL:-http://localhost:11000}"
+```
+
+**Note:** If your seed script runs inside a Docker container, use `host.docker.internal`. If it runs on the host, use `localhost`.
 
 ---
 

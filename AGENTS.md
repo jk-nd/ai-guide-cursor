@@ -1,18 +1,18 @@
 # Cursor agents – NPL build and failure resolution
 
-This project uses **one agent** steered by rules: when the user says X, follow rule Y. There is no Task/spawning; you switch “mode” by following the right rule.
+This project uses **one agent** steered by rules: when the user says X, follow rule Y. There is no Task/spawning; you switch "mode" by following the right rule.
 
 ## Commands (user intent → rule)
 
 | User says / wants | Follow rule | Notes |
 |-------------------|------------|--------|
-| **Full build** (“build the app”, “/build-app”, “build a complete NPL app”) | **supervisor** | Orchestrate phases 0–5; create .gates/ if missing; run verification yourself; on failure follow healer + failure-resolution |
-| **Run tests** (“run tests”, “/run-tests”, “run all tests”) | **test-coordinator** | API journey tests (Gate 3) + E2E (Gate 5). Use ${ENGINE_PORT}, ${KEYCLOAK_PORT} from project, not hardcoded ports |
-| **NPL check** (“npl check”, “validate NPL”, “/npl-check”) | **npl-syntax** + **npl-permissions** | Run `npl check` or `cd npl && mvn package`; fix errors using npl-syntax rule |
-| **New protocol** (“new NPL protocol”, “/new-protocol”) | **npl-syntax** + **npl-permissions** + **npl-coder** | Create protocol; use npl-syntax and npl-permissions; run npl check after |
-| **Plan requirements** (“plan requirements”, “/plan-requirements”) | **requirements-planner** | Structure into docs/BusinessLogic.md; get user approval |
-| **New project** (“new NPL project”, “/new-project”) | **supervisor** (or **requirements-planner** then workflow) | Same as full build: follow supervisor rule for phase order |
-| **Generate API client** (“generate API”, “/generate-api”) | **frontend-setup** / **frontend-scaffolder** | Verify OpenAPI spec exists; run frontend generate-api; verify generated files |
+| **Full build** ("build the app", "/build-app", "build a complete NPL app") | **supervisor** | Orchestrate phases 0–5; create .gates/ if missing; run verification yourself; on failure follow healer + failure-resolution |
+| **Run tests** ("run tests", "/run-tests", "run all tests") | **test-coordinator** | API journey tests (Gate 3) + E2E (Gate 5). Use ${ENGINE_PORT}, ${KEYCLOAK_PORT} from project, not hardcoded ports |
+| **NPL check** ("npl check", "validate NPL", "/npl-check") | **npl-syntax** + **npl-permissions** | Run `npl check` or `cd npl && mvn package`; fix errors using npl-syntax rule |
+| **New protocol** ("new NPL protocol", "/new-protocol") | **npl-syntax** + **npl-permissions** + **npl-coder** | Create protocol; use npl-syntax and npl-permissions; run npl check after |
+| **Plan requirements** ("plan requirements", "/plan-requirements") | **requirements-planner** | Structure into docs/BusinessLogic.md; get user approval |
+| **New project** ("new NPL project", "/new-project") | **supervisor** (or **requirements-planner** then workflow) | Same as full build: follow supervisor rule for phase order |
+| **Generate API client** ("generate API", "/generate-api") | **frontend-setup** / **frontend-scaffolder** | Verify OpenAPI spec exists; run frontend generate-api; verify generated files |
 
 ## When something fails
 
@@ -48,6 +48,7 @@ This project uses **one agent** steered by rules: when the user says X, follow r
 | party-automation | rules.yml party mapping |
 | research-agent | Research patterns and best practices |
 | troubleshooting | Common issues and fixes |
+| browser-testing | Frontend testing via browser automation (after Gate 4, debugging UI) |
 
 ## Phase order (canonical)
 
@@ -59,4 +60,8 @@ This project uses **one agent** steered by rules: when the user says X, follow r
 5. Playwright E2E → .gates/5-e2e.passed  
 6. Documentation  
 
-Use **placeholders** (e.g. `${KEYCLOAK_PORT}`, `${ENGINE_PORT}`, `${REALM}`) in any examples or verification steps so any NPL app can use this guide; actual values come from the project’s .env or README.
+Use **placeholders** (e.g. `${KEYCLOAK_PORT}`, `${ENGINE_PORT}`, `${REALM}`) in any examples or verification steps so any NPL app can use this guide; actual values come from the project's .env or README.
+
+## Browser Testing
+
+When allowed, use the **browser-testing** rule to automatically test frontend changes via the `cursor-browser-extension` MCP server. Apply after Gate 4, when fixing frontend bugs, or when debugging UI issues.
