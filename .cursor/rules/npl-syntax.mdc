@@ -1,0 +1,40 @@
+---
+description: NPL language syntax and types. Use when writing or fixing NPL code. Critical: Text not String; semicolons after blocks; initialize all variables; struct fields with commas, no var.
+globs: ["**/*.npl"]
+alwaysApply: false
+---
+
+# NPL syntax reference
+
+## Critical (compilation errors if violated)
+
+| Rule | Wrong | Correct |
+|------|-------|---------|
+| String type | `String` | `Text` |
+| Nullable | `Text?` or `null` | `Optional<Text>` |
+| Boolean AND | `and` | `&&` |
+| Boolean OR | `or` | `\|\|` |
+| Ternary | `a ? b : c` | `if (a) b else c` |
+| After if-else | `} else { }` | `} else { };` |
+| Uninitialized var | `var x: Text;` | `var x: Text = "";` |
+| Struct fields | `var x: Text;` | `x: Text,` |
+
+## File structure
+
+```npl
+package yourpackage
+use otherpackage.SomeType
+struct MyStruct { ... };
+enum MyEnum { ... };
+@api protocol[party1, party2] MyProtocol(...) { ... };
+```
+
+## Primitives
+
+`Boolean`, `Number`, `Text`, `DateTime`, `LocalDate`, `Duration`, `Period`. Collections: `List<T>`, `Set<T>`, `Map<K,V>`, `Optional<T>` (listOf, setOf, mapOf, optionalOf).
+
+## Control flow
+
+If-else: **semicolon after closing brace**. Match expression (exhaustive). For-in only. Reserved: after, and, become, before, else, enum, for, if, in, init, match, package, permission, protocol, require, state, struct, var, etc.
+
+Full reference: `ai-guide/02-NPL-DEVELOPMENT.md`.

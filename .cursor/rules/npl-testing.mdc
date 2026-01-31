@@ -1,0 +1,13 @@
+---
+description: NPL unit testing with @test. Use when writing NPL protocol tests.
+globs: ["**/*.npl"]
+alwaysApply: false
+---
+
+# NPL testing
+
+**Structure**: `@test function test_name(test: Test) -> { create instance; assert initial; call permissions; assert results; test.assertFails for invalid. }`
+
+**Assertions**: test.assertEquals, test.assertTrue, test.assertFalse, test.assertFails(function, message).
+
+**Run**: `npl test`, or `cd npl && mvn test`. Full reference: `ai-guide/02b-NPL-TESTING.md`.

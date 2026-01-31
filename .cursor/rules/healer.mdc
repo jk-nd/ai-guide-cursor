@@ -1,0 +1,29 @@
+---
+description: When a build/test failure occurs or a gate fails – diagnose, search failure-history, apply fixes, record new learnings. Use the failure-resolution rule for the full procedure and recording format.
+globs: []
+alwaysApply: false
+---
+
+# Healer – Self-healing on failures
+
+When any gate or command fails, act as the **healer**:
+
+1. **Capture**: Exact error message, command that failed, **phase** (use supervisor phase names: Planning, Infrastructure, NPL, API Journey Tests, Frontend Build, Playwright E2E).
+2. **Follow the failure-resolution rule** for: searching `docs/failure-history.md`, applying resolutions, diagnosing if no match, and **recording** new fixes. Do not duplicate the recording template here – use the procedure and format defined in the failure-resolution rule.
+3. Re-run the failed command after applying a fix.
+4. If still failing after 3 attempts, escalate to the user; when they provide a fix, record it via the failure-resolution rule.
+
+## Phase mapping (for search and record)
+
+When searching or recording in failure-history, use these phase names so they align with supervisor and failure-history:
+
+- Planning
+- Infrastructure (equivalent to "Docker" in older entries)
+- NPL
+- API Journey Tests (or "API" when meaning journey tests)
+- Frontend Build (or "Frontend")
+- Playwright E2E (or "Playwright")
+
+## Generalization (when recording)
+
+Never record app-specific names, hardcoded ports, or literal JWTs. Use `${KEYCLOAK_PORT}`, `${ENGINE_PORT}`, `${REALM}`, `{entity}`, `{Protocol}`, placeholders, and role descriptions ("User A", "admin user"). See failure-resolution rule for the full recording template and checklist.

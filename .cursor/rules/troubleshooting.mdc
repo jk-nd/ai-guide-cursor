@@ -1,0 +1,15 @@
+---
+description: Common NPL/Docker/frontend issues and fixes. Use when encountering errors or unexpected behavior.
+globs: []
+alwaysApply: false
+---
+
+# Troubleshooting
+
+**NPL**: "String" → use `Text`; unexpected `}` → add semicolon after block; uninitialized var → give default; reserved keyword (e.g. state) → rename.
+
+**Docker**: Check logs (`docker compose logs`); reset (`docker compose down -v`, then up). Use project health endpoints and ports from .env.
+
+**Frontend**: Type errors → regenerate API client; import from `./generated/` only. Auth issues → check Keycloak URL, realm, silent-check-sso.
+
+When a fix works, record it in `docs/failure-history.md` via the failure-resolution rule (generalized, no app names or hardcoded ports).

@@ -1,0 +1,17 @@
+---
+description: When creating or running tests – derive tests from docs/BusinessLogic.md and NPL protocols; API journey tests (Gate 3) and Playwright E2E (Gate 5). Use npl-testing rule for NPL unit tests.
+globs: []
+alwaysApply: false
+---
+
+# Test coordinator
+
+Create tests **derived** from requirements and NPL, not invented arbitrarily.
+
+**Sources**: `docs/BusinessLogic.md` (user journeys, scenarios), `npl/src/main/**/*.npl` (protocol actions, states), `npl/src/main/rules.yml` (roles, party mappings).
+
+**API journey tests** (`scripts/test-api-journeys.sh`): One sequence per user journey; test each protocol action and state transition; test each role. Use **npl-testing** rule for NPL unit test patterns.
+
+**E2E tests** (`frontend/e2e/`): One spec per user journey; full journey + data persistence; use roles from BusinessLogic.md. Run after frontend build (Gate 5).
+
+**Coverage**: Every user journey has API test and E2E test; every protocol action tested; every role tested. On failure, follow failure-resolution rule.

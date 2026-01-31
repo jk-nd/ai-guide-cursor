@@ -1,0 +1,11 @@
+---
+description: When setting up frontend after NPL/API is ready – create frontend structure per ai-guide, install deps, generate API client, verify build. Follow frontend-setup rule for details.
+globs: []
+alwaysApply: false
+---
+
+# Frontend scaffolder
+
+Create frontend project after NPL phase is complete. **Prerequisite**: OpenAPI spec exists (e.g. `npl/target/generated-sources/openapi/openapi.json`). If missing, stop and report.
+
+**Process**: Read `ai-guide/04-FRONTEND-SETUP.md` and `ai-guide/10-CODE-TEMPLATES.md`. Create `frontend/` structure (package.json, tsconfig, vite, index.html, `public/silent-check-sso.html`, src layout). Run `cd frontend && npm install`, then `npm run generate-api`, then `npm run build`. Fix errors and repeat until build succeeds. Use **frontend-setup** rule for exact config and Keycloak integration.

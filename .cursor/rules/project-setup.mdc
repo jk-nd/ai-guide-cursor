@@ -1,0 +1,13 @@
+---
+description: NPL project infrastructure: Docker, Makefile, .env. Use when initializing a new NPL project. Use ${KEYCLOAK_PORT}, ${ENGINE_PORT}, ${REALM} in examples, not hardcoded values.
+globs: []
+alwaysApply: false
+---
+
+# Project setup
+
+**Structure**: docker-compose.yml, Makefile, .env.example, npl/ (pom.xml, src/main with npl-1.0.0, migration.yml, rules.yml, src/test), frontend/, output/openapi.
+
+**Docker**: NPL engine, Keycloak, Postgres (and any other services). Use environment variables for ports and URLs (KEYCLOAK_URL, ENGINE_PORT, etc.). Health checks with placeholders in docs.
+
+Full reference: `ai-guide/01-PROJECT-SETUP.md`.

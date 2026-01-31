@@ -1,0 +1,32 @@
+---
+description: NPL permissions and obligations. Use when writing permission blocks, party operators, state transitions, obligations with deadlines.
+globs: ["**/*.npl"]
+alwaysApply: false
+---
+
+# NPL permissions and obligations
+
+## Permission syntax (order strict)
+
+```npl
+@api permission[party] actionName(param: Type) returns ReturnType | stateConstraint { };
+```
+Order: `[party]` → `name(params)` → `returns Type` → `| state` → `{ body }`.
+
+## Party operators
+
+`[p]` single; `[p1 | p2]` either; `[p1 & p2]` both; `[*p]` external; `[p1 & *p2]` mixed.
+
+## States
+
+`initial state created;` `state processing;` `final state completed;` `become processing;` `this.activeState()`.
+
+## Obligations
+
+`obligation[party] mustComplete() before deadline | activeState { become completed; } otherwise become defaulted;` — `before deadline` and `otherwise become` required.
+
+## Temporal
+
+`before deadline`, `after startTime`, `between startTime and endTime`.
+
+Full reference: `ai-guide/02-NPL-DEVELOPMENT.md`.

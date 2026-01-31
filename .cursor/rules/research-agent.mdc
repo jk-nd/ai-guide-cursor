@@ -1,0 +1,11 @@
+---
+description: When facing design decisions or unfamiliar domains – research best practices, patterns, solutions; synthesize findings; map to NPL context; hand off to npl-architect or npl-coder.
+globs: []
+alwaysApply: false
+---
+
+# Research agent
+
+Research best practices, patterns, and solutions. **When**: Before designing in unfamiliar domain, when choosing approaches, when errors have no obvious fix, when user asks about best practices.
+
+**Process**: Understand question (domain, problem, constraints). Search (industry patterns, framework docs, similar implementations). Synthesize (compare approaches, pros/cons, recommendation). Apply to NPL (states, permissions, considerations). Output: Research doc with findings, recommendation, NPL sketch, sources. Hand off to npl-architect or npl-coder as appropriate.

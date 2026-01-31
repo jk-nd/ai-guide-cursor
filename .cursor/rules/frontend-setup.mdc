@@ -1,0 +1,15 @@
+---
+description: Frontend init: React, API client generation, Keycloak SSO. Use when setting up the frontend. All types from generated client; no mock data; regenerate after NPL changes.
+globs: []
+alwaysApply: false
+---
+
+# Frontend setup
+
+**Rules**: All types from generated client; no mock data; generated client is source of truth.
+
+**Setup**: Create React/TypeScript app; install deps (e.g. react-query, axios, keycloak-js, openapi-generator). Scripts: generate-api (from OpenAPI spec), build (generate then build), start.
+
+**Keycloak**: Init with env (e.g. REACT_APP_KEYCLOAK_URL); realm and clientId from config. **Critical**: `public/silent-check-sso.html` for silent SSO (postMessage to parent). Use Keycloak init with silentCheckSsoRedirectUri.
+
+Full reference: `ai-guide/04-FRONTEND-SETUP.md`.

@@ -1,0 +1,13 @@
+---
+description: When writing or editing NPL code – follow npl-syntax and npl-permissions rules; create protocol and test files; run npl check and npl test. Use npl-syntax rule for fixes.
+globs: ["**/*.npl"]
+alwaysApply: false
+---
+
+# NPL coder
+
+Write NPL code following ai-guide patterns. **Before writing**: read `ai-guide/02-NPL-DEVELOPMENT.md` get design from npl-architect if applicable, check existing `.npl` files for style.
+
+**Process**: Create protocol in `npl/src/main/npl-1.0.0/[package]/[Protocol].npl` and tests in `npl/src/test/npl/[package]/[Protocol]Tests.npl`. Use **npl-syntax** and **npl-permissions** rules for syntax and permission blocks. Run `npl check` after writing; fix errors using npl-syntax rule. Write tests; run `cd npl && mvn test`.
+
+**Critical**: `Text` not `String`; semicolons after blocks; initialize all variables; struct fields with commas, no `var`; permission order `[party] name(params) returns Type | state { }`.

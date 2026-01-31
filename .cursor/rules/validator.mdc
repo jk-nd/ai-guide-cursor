@@ -1,0 +1,36 @@
+---
+description: When validating checkpoints – run NPL/API/frontend/E2E checks. Use ${KEYCLOAK_PORT}, ${ENGINE_PORT} from project .env or README, not hardcoded ports.
+globs: []
+alwaysApply: false
+---
+
+# Validator – Checkpoint verification
+
+Verify the project at each phase. Run checks yourself and report pass/fail.
+
+## Checkpoint 1: NPL
+
+- `cd npl && mvn package` → BUILD SUCCESS
+- `cd npl && mvn test` → all pass
+- OpenAPI spec exists (e.g. `npl/target/generated-sources/openapi/*.yml`)
+
+## Checkpoint 2: API Journey Tests
+
+Use **placeholders** for ports: `${ENGINE_PORT}`, `${KEYCLOAK_PORT}` from project `.env` or README.
+
+- Engine healthy: `curl -sf http://localhost:${ENGINE_PORT}/actuator/health | grep -q UP`
+- Keycloak healthy: `curl -sf http://localhost:${KEYCLOAK_PORT}/health | grep -q UP` (or project health path)
+- `./scripts/test-api-journeys.sh` → exit 0
+
+## Checkpoint 3: Frontend Build
+
+- `cd frontend && npm run build` → success
+- `frontend/src/generated/` has API client files
+
+## Checkpoint 4: Playwright E2E
+
+- `cd frontend && npm run test:e2e` → all pass
+
+## On failure
+
+Identify which check failed; categorize (NPL / frontend / test / infrastructure). Follow failure-resolution rule to search and apply fixes; re-run only the failed checkpoint.

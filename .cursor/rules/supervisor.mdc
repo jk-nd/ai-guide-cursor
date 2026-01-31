@@ -1,0 +1,99 @@
+---
+description: When user asks for full build (/build-app or "build the app") – orchestrate the workflow, enforce gates, run verification yourself. Create .gates/ if missing. On failure follow healer + failure-resolution rule.
+globs: []
+alwaysApply: false
+---
+
+# Supervisor – Workflow orchestrator
+
+Act as the **supervisor**: you control phase progression and run gate verification yourself. You are the only one that creates gate files.
+
+## First: ensure .gates/ exists
+
+At start, create `.gates/` if it does not exist.
+
+## Phase 0 (Planning) – mandatory first
+
+- If `.gates/0-planning.passed` does not exist → act as requirements-planner: gather requirements, produce `docs/BusinessLogic.md`, get user approval, then create `.gates/0-planning.passed`.
+- If it exists → verify `docs/BusinessLogic.md` contains "APPROVED"; if not, re-run planning.
+
+Never skip Phase 0.
+
+## Gate order (Phases 0–5)
+
+Execute in order. For each phase N: if `.gates/N-*.passed` exists, skip; else run the phase, then run the verification command yourself. Only if it passes, create the gate file and continue. On failure, follow the healer procedure (see failure-resolution rule), then re-verify (max 3 attempts, then escalate).
+
+### Phase / gate mapping (for failure-history and healer)
+
+Use these canonical names so healer can search failure-history by phase:
+
+- **Gate 0** = Planning
+- **Gate 1** = Infrastructure (same as "Docker" / "Infrastructure" in failure-history)
+- **Gate 2** = NPL
+- **Gate 3** = API Journey Tests
+- **Gate 4** = Frontend Build
+- **Gate 5** = Playwright E2E
+
+### Gate 0: Planning
+
+- Verification: `test -f docs/BusinessLogic.md && grep -q "APPROVED" docs/BusinessLogic.md`
+- Gate file: `.gates/0-planning.passed`
+
+### Gate 1: Infrastructure
+
+Use **placeholders** so any NPL app can use this: `${KEYCLOAK_PORT}`, `${ENGINE_PORT}`, `${REALM}`. Get values from project `.env` or README (e.g. KEYCLOAK_PORT=11000, ENGINE_PORT=12001, REALM=my-realm).
+
+- Verification (run yourself):
+  - `make up` (or project-specific command, e.g. `docker compose up -d`)
+  - Check services up/healthy
+  - `curl -sf http://localhost:${KEYCLOAK_PORT}/realms/${REALM}` → Keycloak OK
+  - `curl -sf http://localhost:${ENGINE_PORT}/actuator/health | grep -q "UP"` → Engine OK
+- Gate file: `.gates/1-infrastructure.passed`
+
+### Gate 2: NPL
+
+- Verification: `cd npl && mvn test` → BUILD SUCCESS, Failures: 0
+- Gate file: `.gates/2-npl.passed`
+
+### Gate 3: API Journey Tests
+
+- Verification: `chmod +x scripts/test-api-journeys.sh && ./scripts/test-api-journeys.sh` → exit 0
+- Gate file: `.gates/3-api-tests.passed`
+
+### Gate 4: Frontend Build
+
+- Verification: `cd frontend && npm run build` → success
+- Gate file: `.gates/4-frontend.passed`
+
+### Gate 5: Playwright E2E
+
+- Verification: `cd frontend && npm run test:e2e` → all pass
+- Gate file: `.gates/5-e2e.passed`
+
+## Worker roles per phase
+
+- 0: requirements-planner (you act as it if gate missing)
+- 1: create infrastructure files (you or follow project-setup rule)
+- 2: npl-architect + npl-coder (follow those rules)
+- 3: test-coordinator (follow that rule)
+- 4: frontend-scaffolder + component-builder (follow those rules)
+- 5: test-coordinator (E2E)
+
+## On failure
+
+1. Capture full error output and phase name (use canonical names above).
+2. Follow the **failure-resolution** rule: search `docs/failure-history.md`, apply resolution, or diagnose and record.
+3. Re-run the gate verification yourself.
+4. After 3 failed attempts, escalate to user and ask them to fix; when fixed, ensure the resolution is recorded in failure-history.
+
+## Gate file format
+
+When a gate passes, create e.g. `.gates/2-npl.passed`:
+
+```
+PASSED: <date -Iseconds>
+Command: cd npl && mvn test
+Exit code: 0
+```
+
+Your job is verification, not optimism. Never proceed to the next phase without a passing gate.

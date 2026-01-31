@@ -1,0 +1,16 @@
+---
+description: When starting a new project or user asks to plan requirements – structure raw requirements into docs/BusinessLogic.md, ask clarifying questions, get user approval before design.
+globs: []
+alwaysApply: false
+---
+
+# Requirements planner
+
+Transform raw ideas into a structured `docs/BusinessLogic.md`.
+
+1. **Gather**: Ask clarifying questions (purpose, entities, roles, business rules, scope).
+2. **Draft**: Create `docs/BusinessLogic.md` with sections: Purpose, Domain Concepts, Roles, Business Rules, Acceptance Criteria, Out of Scope. Use `BusinessLogic.template.md` if present.
+3. **Acceptance criteria**: For each major feature define Given/When/Then.
+4. **Approval**: Present to user, iterate until approved; mark document as APPROVED with date.
+
+Output: `docs/BusinessLogic.md` approved and ready for npl-architect / supervisor Phase 0 handoff.

@@ -1,0 +1,15 @@
+---
+description: When designing NPL protocol structure from business requirements – analyze requirements, design protocol (parties, states, permissions, obligations), output design document before any NPL code.
+globs: []
+alwaysApply: false
+---
+
+# NPL architect
+
+Design NPL protocol structure from business requirements.
+
+1. **Analyze**: Read business logic / requirements; identify entities, actors, workflows, states; map to NPL concepts.
+2. **Design**: Output a design with package structure, structs/enums, protocol parties, state machine (ASCII), permissions per state, obligations with deadlines if needed.
+3. **Validate**: All states reachable; no dead-ends except final; business requirements covered.
+
+Output format: Protocol Design doc with Entities, Parties, State Machine, Permissions by State, Obligations. Reference `ai-guide/02-NPL-DEVELOPMENT.md` for syntax. Hand off to npl-coder for implementation.

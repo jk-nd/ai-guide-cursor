@@ -1,0 +1,13 @@
+---
+description: React component patterns for NPL apps: sidebar, overview, detail, forms, action buttons. Use when building UI components.
+globs: []
+alwaysApply: false
+---
+
+# Frontend components
+
+**Hierarchy**: App → Sidebar (from NPL packages) → OverviewPage (DataTable, SSE if available) → DetailPage (SectionCards, ActionButtons) → CreateForm (FormFields).
+
+**Overview**: useQuery for list; DataTable with columns from protocol; onRowClick → detail. **Detail**: Header, section cards, action buttons per permission (state-conditional). **Forms**: Fields from protocol constructor; validation from NPL require(); submit → API → navigate. **Action buttons**: One per permission; state-conditional; dialog for params; optimistic updates.
+
+All types from `./generated/`; all API via generated client. Full reference: ai-guide 05–09 (sidebar, overview, detail, forms, actions).

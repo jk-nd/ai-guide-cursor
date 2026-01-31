@@ -1,0 +1,15 @@
+---
+description: Keycloak provisioning and role configuration for NPL apps. Use when setting up authentication. Use ${KEYCLOAK_PORT} and generic realm names, not hardcoded ports/app names.
+globs: []
+alwaysApply: false
+---
+
+# Keycloak setup
+
+**Roles**: Extract parties from NPL protocols (grep `protocol\[` in npl sources) and create matching Keycloak roles.
+
+**Config**: Realm and client (public SPA); valid redirect URIs and web origins; roles per NPL party. Use placeholders for realm name and port (e.g. `${REALM}`, `${KEYCLOAK_PORT}` in docs; actual values in .env).
+
+**Manual dev**: Access Keycloak at `http://localhost:${KEYCLOAK_PORT}`; create realm, client, roles, test users. Frontend client: public, standard flow, redirect URIs and silent-check-sso.
+
+Full reference: `ai-guide/03-KEYCLOAK-PROVISIONING.md`.

@@ -1,0 +1,13 @@
+---
+description: NPL party automation: map JWT claims to protocol parties. Use when configuring rules.yml for authentication.
+globs: []
+alwaysApply: false
+---
+
+# Party automation
+
+Party automation maps JWT claims to NPL protocol parties. Config: `npl/src/main/rules/rules.yml` (or project rules path).
+
+**Rule types**: extract (from claim, e.g. sub); set (fixed value); require (claim must contain value). Example: protocolParty trainer, action extract, claim sub; or action require, claim realm_access.roles, value admin.
+
+Full reference: `ai-guide/02a-PARTY-AUTOMATION.md`.

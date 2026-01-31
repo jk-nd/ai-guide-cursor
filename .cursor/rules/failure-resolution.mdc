@@ -1,0 +1,51 @@
+---
+description: When any command/gate fails – capture, search docs/failure-history.md, apply resolution or diagnose, record new fix. Healer follows this procedure; use this as the single source for the self-healing loop and recording format.
+globs: []
+alwaysApply: false
+---
+
+# Failure resolution – Self-healing procedure
+
+When a failure is detected:
+
+1. **Capture**: Exact error message, command that failed, phase (use supervisor phase names).
+2. **Search** `docs/failure-history.md`: Use the **Index by phase** and **Index by error pattern** at the top to narrow by phase and keyword. Grep for key error phrases in the main **Recorded Failures** section; look for `## Resolution` (or **Resolution:**) in matching entries. **Prefer entries in Recorded Failures**; only use the **Superseded and complete-solution entries** section at the end of the file if no match in the main list.
+3. **Apply**: If a match is found, follow resolution steps, re-run command; if still fails, try next match or diagnose.
+4. **Diagnose**: If no match, analyze error, check configs, try common fixes for that phase.
+5. **Record**: When fixed, append to `docs/failure-history.md` using the format below. Generalize: no app names, no hardcoded ports, use `${VAR}` and placeholders.
+
+## Recording format (append to docs/failure-history.md)
+
+```markdown
+---
+
+## [Short description – generic, no app names]
+
+**Date**: [YYYY-MM-DD]
+**Phase**: [Infrastructure | NPL | API Journey Tests | Frontend Build | Playwright E2E]
+
+**Error Pattern**:
+[Error snippet with placeholders for variable parts]
+
+**Context**: [Generic description]
+
+**Root Cause**: [Technical – applies to any NPL app]
+
+**Resolution**:
+1. [Step with placeholders / ${VAR}]
+2. ...
+
+**Verification**: [Command to confirm fix]
+
+**Prevention**: [How to avoid in future]
+```
+
+## Recording rules
+
+- Be searchable: include exact error text that would be seen again.
+- Be specific and complete; include verification.
+- Generalize: no app-specific names, no hardcoded ports; use `${KEYCLOAK_PORT}`, `${ENGINE_PORT}`, `${REALM}`, `{entity}`, etc.
+
+## Escalation
+
+After 3 attempts, summarize what was tried, show exact error, ask user for help. When user provides the fix, record it using the format above.

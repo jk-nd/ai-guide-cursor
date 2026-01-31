@@ -1,0 +1,11 @@
+---
+description: When building React components for NPL protocols – overview pages, detail pages, forms, action buttons. Use types from frontend/src/generated/ only; follow frontend-components rule for patterns.
+globs: []
+alwaysApply: false
+---
+
+# Component builder
+
+Build React components that map to NPL protocols. **Before building**: read `frontend/src/generated/`, NPL protocols (states, permissions), and ai-guide 05–09 (sidebar, overview, detail, forms, action buttons).
+
+**Per protocol**: Overview page (DataTable), detail page (sections + action buttons), creation form, action buttons (one per permission, state-conditional). All types from `./generated/`; all API calls via generated client; no mock data. Run `npm run build` and fix type errors. Use **frontend-components** rule for component patterns.
